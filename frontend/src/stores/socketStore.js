@@ -6,6 +6,9 @@ import useAuthStore from './authStore.js'
 export const useSocketStore = create((set, get) => ({
   socket: null,
   isConnected: false,
+  // While disconnected: true = socket.io keeps retrying on its own, false = it gave up (the server closed
+  // the connection or refused it), so only a page reload brings it back. Read by ConnectionBanner.
+  isReconnecting: true,
   currentRoom: null,
   participants: 0,
   // The room we should belong to. Kept across reconnects (unlike currentRoom, which is cleared
@@ -42,7 +45,11 @@ export const useSocketStore = create((set, get) => ({
 
     socket.on('disconnect', () => {
       console.log('Socket disconnected')
-      set({ isConnected: false, currentRoom: null })
+      set({ isConnected: false, isReconnecting: socket.active, currentRoom: null })
+    })
+
+    socket.on('connect_error', () => {
+      if (get().isReconnecting !== socket.active) set({ isReconnecting: socket.active })
     })
 
     socket.on('authenticated', (data) => {
