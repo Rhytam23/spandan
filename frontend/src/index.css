@@ -243,3 +243,31 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .console-bar[data-tier="icon"] .seg-full { display: none; }
 .console-bar[data-compact="true"] .seg-short,
 .console-bar[data-tier="icon"] .seg-short { display: inline; }
+
+/* ---- Motion ----
+   Shared keyframes live here so every page has them (they used to exist only while the room console was open). */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes calm-fade { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.anim-spin { animation: spin 1s linear infinite; }              /* loading */
+.anim-blink { animation: blink 1s infinite; }                   /* live / recording */
+.anim-pulse { animation: pulse .5s infinite; }                  /* last seconds of a poll */
+.anim-countdown { transform-origin: left; animation: countdown 3s linear forwards; } /* time until a redirect */
+
+/* Reduced motion: decorative transitions and animations finish at once, inline styles included.
+   The ones that tell you something stay, without movement: a slow fade, or a bar that drops in steps. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .anim-spin, .anim-blink, .anim-pulse, .app-pulse { animation: calm-fade 2.4s ease-in-out infinite !important; }
+  .anim-countdown { animation: countdown 3s steps(3) forwards !important; }
+}

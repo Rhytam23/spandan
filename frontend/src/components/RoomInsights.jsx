@@ -6,6 +6,7 @@ import { StatTile, TileGrid, SectionHeader, SectionLabel, HeroSummary, SectionNa
 import { ChartColumn, Check, CircleCheck, Clock as ClockIcon, Download, FileText, Funnel as FunnelIcon, Hand, Hourglass, MessageSquare, Mic, Mountain, PartyPopper, Puzzle, Search, Target, Timer, UserSearch, Users, Zap } from 'lucide-react'
 import { Ico } from './icons'
 import { showAlert } from '../lib/appDialog'
+import { scrollBehavior } from '../lib/motion'
 
 const card = cardStyle
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -31,7 +32,7 @@ export default function RoomInsights({ insights, isTeacher, isMobile, onExportRe
   const showQuestion = useCallback((q) => {
     if (questions.indexOf(q) >= 10) setShowAll(true)
     setOpen(q.id)
-    setTimeout(() => document.getElementById(`res-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+    setTimeout(() => document.getElementById(`res-q-${q.id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }), 50)
   }, [questions])
   // Hero highlights: the hardest question (among those enough students answered) with its details
   // on hover / tap, the students to check on (teacher only), and how many stayed to the end.

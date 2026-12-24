@@ -41,11 +41,10 @@ function LiveTimerChip({ liveIndex, timeLeft, isActive }) {
       <span style={{ fontSize: '12px', color: urgent ? '#ef4444' : '#10b981', fontWeight: '600' }}>
         Q{liveIndex + 1} live
       </span>
-      <span style={{
+      <span className={urgent ? 'anim-pulse' : undefined} style={{
         fontSize: '18px',
         color: urgent ? '#ef4444' : '#10b981',
-        fontWeight: '700',
-        animation: urgent ? 'pulse 0.5s infinite' : 'none'
+        fontWeight: '700'
       }}>
         <Ico as={Timer} /> {timeLeft}s
       </span>

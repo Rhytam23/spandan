@@ -229,7 +229,7 @@ function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ',
                   <Ico as={Timer} /> {launchedTimeLeft <= 5 ? 'TIME! ' : ''}{launchedTimeLeft}s
                 </span>
                 {launchedTimeLeft <= 5 && (
-                  <span style={{ fontSize: '12px', color: '#ef4444', fontWeight: '600', animation: 'pulse 0.5s infinite' }}>
+                  <span className="anim-pulse" style={{ fontSize: '12px', color: '#ef4444', fontWeight: '600' }}>
                     LEFT
                   </span>
                 )}

@@ -100,13 +100,12 @@ function DashboardPage() {
         background: 'var(--bg-primary)'
       }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{
+          <div className="anim-spin" style={{
             width: '48px',
             height: '48px',
             border: '4px solid var(--border-color)',
             borderTopColor: 'var(--accent)',
             borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
             margin: '0 auto 16px'
           }} />
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Loading...</p>
