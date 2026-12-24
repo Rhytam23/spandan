@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../stores/authStore'
 import useRoomStore from '../stores/roomStore'
 import Sidebar from '../components/Sidebar'
+import { RoomListSkeleton } from '../components/Skeleton'
 import useIsMobile from '../hooks/useIsMobile'
 import { PageHeader, pageWash, inputStyle, RoomCard, Pill, EmptyState, iconButton } from '../components/AppUI'
 import { SectionLabel } from '../components/InsightUI'
@@ -15,7 +16,8 @@ function RoomHistoryPage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const { user, token } = useAuthStore()
-  const { rooms, isLoading, fetchRooms, setAuthToken } = useRoomStore()
+  const { rooms, fetchRooms, setAuthToken } = useRoomStore()
+  const [roomsLoading, setRoomsLoading] = React.useState(true) // this list's own first load (the store's flag also flips on create / join)
   const [downloadingId, setDownloadingId] = React.useState(null)
   const [query, setQuery] = React.useState('')
 
@@ -48,11 +50,8 @@ function RoomHistoryPage() {
     if (token) {
       setAuthToken(token)
       // Students use dedicated endpoint for their room history
-      if (user?.role === 'student') {
-        useRoomStore.getState().fetchStudentRoomHistory()
-      } else {
-        fetchRooms()
-      }
+      const load = user?.role === 'student' ? useRoomStore.getState().fetchStudentRoomHistory : fetchRooms
+      Promise.resolve(load()).finally(() => setRoomsLoading(false))
     }
   }, [token, user?.role])
 
@@ -78,8 +77,8 @@ function RoomHistoryPage() {
             {`Ended rooms${endedRooms.length ? ` · ${q ? `${shown.length} of ${endedRooms.length}` : endedRooms.length}` : ''}`}
           </SectionLabel>
 
-          {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary)' }}>Loading rooms…</div>
+          {roomsLoading ? (
+            <RoomListSkeleton isMobile={isMobile} />
           ) : shown.length > 0 ? (
             <div data-tour="history-list" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
               {shown.map((room, i) => (
