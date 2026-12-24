@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../stores/authStore'
 import useRoomStore from '../stores/roomStore'
 import Sidebar from '../components/Sidebar'
+import { RoomListSkeleton } from '../components/Skeleton'
 import useIsMobile from '../hooks/useIsMobile'
 import { PageHeader, pageWash, primaryButton, RoomCard, Pill, EmptyState, iconButton } from '../components/AppUI'
 import { SectionLabel } from '../components/InsightUI'
@@ -14,12 +15,13 @@ function ManageRoomPage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const { user, token } = useAuthStore()
-  const { rooms, isLoading, fetchRooms, deleteRoom, setAuthToken } = useRoomStore()
+  const { rooms, fetchRooms, deleteRoom, setAuthToken } = useRoomStore()
+  const [roomsLoading, setRoomsLoading] = useState(true) // this list's own first load (the store's flag also flips on create / join)
 
   useEffect(() => {
     if (token) {
       setAuthToken(token)
-      fetchRooms()
+      Promise.resolve(fetchRooms()).finally(() => setRoomsLoading(false))
     }
   }, [token])
 
@@ -47,11 +49,11 @@ function ManageRoomPage() {
         {/* Content */}
         <div style={{ flex: 1, padding: isMobile ? '16px' : '28px 32px 32px', boxSizing: 'border-box', maxWidth: '100%', background: pageWash }}>
           <SectionLabel actions={<button onClick={() => navigate('/teacher/create-room')} style={primaryButton(false, { padding: '9px 16px', fontSize: 13 })}><Ico as={Plus} /> New room</button>}>
-            {`Active rooms${!isLoading && activeRooms.length ? ` · ${activeRooms.length}` : ''}`}
+            {`Active rooms${!roomsLoading && activeRooms.length ? ` · ${activeRooms.length}` : ''}`}
           </SectionLabel>
 
-          {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary)' }}>Loading rooms…</div>
+          {roomsLoading ? (
+            <RoomListSkeleton isMobile={isMobile} />
           ) : activeRooms.length > 0 ? (
             <div data-tour="room-list" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
               {activeRooms.map((room, i) => (

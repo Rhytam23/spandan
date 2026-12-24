@@ -198,6 +198,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .sb-logo-toggle:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(8,32,73,0.35) !important; }
 }
 
+/* Loading placeholders (components/Skeleton.jsx): a still block; the shimmer is only for people who allow motion. */
+.skeleton { background-color: color-mix(in srgb, var(--text-secondary) 16%, var(--bg-card)); }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background-image: linear-gradient(90deg, transparent 25%, color-mix(in srgb, var(--bg-card) 60%, transparent) 50%, transparent 75%);
+    background-size: 200% 100%;
+    animation: skeleton 1.6s linear infinite;
+  }
+  @keyframes skeleton { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+}
+
 /* Dashboard live clock: each changed digit flows up (old digit fades out the top, new one rises in from below).
    0.9s with a sine ease so the seconds digit is almost always gently moving, like a stream; must stay < 1s. */
 .roll-slot { position: relative; display: inline-block; clip-path: inset(0); } /* clip-path (not overflow) keeps the text baseline */

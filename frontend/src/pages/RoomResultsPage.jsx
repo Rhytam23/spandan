@@ -7,6 +7,7 @@ import { PageHeader } from '../components/AppUI'
 import { API_URL } from '../config.js'
 import { fetchAllRoomQuestions } from '../services/questionService'
 import useIsMobile from '../hooks/useIsMobile'
+import { ResultsSkeleton } from '../components/Skeleton'
 import RoomInsights from '../components/RoomInsights'
 import StudentInsights from '../components/StudentInsights'
 import { downloadText, safeFilename } from '../lib/questionsExport'
@@ -27,6 +28,7 @@ function RoomResultsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [insights, setInsights] = useState(null)   // GET /responses/insights/:roomId (teacher: full, student: own results vs class)
   const [insightsFailed, setInsightsFailed] = useState(false) // → show the plain summary cards + question list instead
+  const [insightsLoading, setInsightsLoading] = useState(false)
   const [stats, setStats] = useState({
     totalResponses: 0,
     totalCorrect: 0,
@@ -57,10 +59,12 @@ function RoomResultsPage() {
       // plain summary cards and question list.
       setInsights(null)
       setInsightsFailed(false)
+      setInsightsLoading(true)
       fetch(`${API_URL}/responses/insights/${roomId}`, { headers: { 'Authorization': `Bearer ${token}` } })
         .then(r => (r.ok ? r.json() : null))
         .then(d => { if (d?.success) setInsights(d); else setInsightsFailed(true) })
         .catch(() => setInsightsFailed(true))
+        .finally(() => setInsightsLoading(false))
 
       if (user?.role === 'student') {
         // Student: fetch their own responses (includes questions with answers)
@@ -171,34 +175,8 @@ function RoomResultsPage() {
     } catch (e) { showAlert('Could not download the responses CSV. Please try again.', { title: 'Download failed' }) }
   }
 
-  if (isLoading) {
-    return (
-      <div style={{
-        display: 'flex',
-        minHeight: '100vh',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-        background: 'var(--bg-primary)',
-        fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif'
-      }}>
-        <Sidebar user={user} />
-        <div style={{ flex: 1, minWidth: 0, marginLeft: 'var(--sidebar-width, 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{
-              width: '48px',
-              height: '48px',
-              border: '4px solid var(--border-color)',
-              borderTopColor: 'var(--accent)',
-              borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
-              margin: '0 auto 16px'
-            }} />
-            <p style={{ color: 'var(--text-secondary)' }}>Loading results...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  // The summary call can finish after the page's own data; the placeholder stays until both are in.
+  const isPending = isLoading || insightsLoading
 
   // Fallback summary cards — only shown if the insights call failed. Normally each role's single tile
   // row lives in RoomInsights / StudentInsights (one source of numbers, no duplicates).
@@ -232,8 +210,8 @@ function RoomResultsPage() {
         maxWidth: '100%',
         boxSizing: 'border-box'
       }}>
-        <PageHeader isMobile={isMobile} icon={ChartColumn} eyebrow="Room results" title={room?.name || 'Room'}
-          subtitle={<>Code <strong style={{ letterSpacing: '0.1em' }}>{room?.code}</strong> · Completed{room?.endedAt ? ` · ${new Date(room.endedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</>} />
+        <PageHeader isMobile={isMobile} icon={ChartColumn} eyebrow="Room results" title={isLoading ? 'Loading results…' : (room?.name || 'Room')}
+          subtitle={!isLoading && <>Code <strong style={{ letterSpacing: '0.1em' }}>{room?.code}</strong> · Completed{room?.endedAt ? ` · ${new Date(room.endedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</>} />
 
         {/* Content (faint accent wash behind the results) */}
         <div style={{
@@ -265,8 +243,10 @@ function RoomResultsPage() {
             <Ico as={ArrowLeft} /> Back
           </button>
 
+          {isPending && <ResultsSkeleton isMobile={isMobile} />}
+
           {/* Fallback overview stats (insights unavailable) */}
-          {insightsFailed && (
+          {!isPending && insightsFailed && (
           <div data-tour="results-stats" style={{
             display: 'grid',
             gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(160px, 1fr))',
@@ -318,16 +298,16 @@ function RoomResultsPage() {
 
           {/* Session insights — teachers get the class analytics (and the collapsible item analysis replaces the
               old question list below); students get THEIR OWN results against the class, then their answer list. */}
-          {insights && user?.role === 'teacher' && (
+          {!isPending && insights && user?.role === 'teacher' && (
             <RoomInsights insights={insights} isTeacher isMobile={isMobile} onExportResponses={exportResponsesCsv} />
           )}
-          {insights && user?.role !== 'teacher' && (
+          {!isPending && insights && user?.role !== 'teacher' && (
             <StudentInsights insights={insights} isMobile={isMobile} />
           )}
 
           {/* Fallback question list — only if the insights call failed; both roles otherwise get the
               collapsible question-wise analysis above (teacher: item analysis, student: own results). */}
-          {insightsFailed && (
+          {!isPending && insightsFailed && (
           <div data-tour="question-analysis" style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-color)',

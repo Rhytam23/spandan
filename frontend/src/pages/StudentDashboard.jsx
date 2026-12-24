@@ -5,6 +5,7 @@ import useSocketStore from '../stores/socketStore'
 import useRoomStore from '../stores/roomStore'
 import Sidebar from '../components/Sidebar'
 import { API_URL } from '../config.js'
+import { RoomListSkeleton } from '../components/Skeleton'
 import useIsMobile from '../hooks/useIsMobile'
 import useNow from '../hooks/useNow'
 import { PageHeader, pageWash, greeting, dateLabel, LiveClock, inputStyle, primaryButton, RoomCard, Pill, EmptyState } from '../components/AppUI'
@@ -19,6 +20,7 @@ function StudentDashboard() {
   const { socket, isConnected, joinRoom, leaveRoom } = useSocketStore()
   const { activeRooms, joinRoomByCode, setAuthToken, fetchActiveRooms } = useRoomStore()
   
+  const [roomsLoading, setRoomsLoading] = useState(true) // this list's own first load (the store's flag also flips on create / join)
   const [roomCode, setRoomCode] = useState('')
   const [isJoining, setIsJoining] = useState(false)
   const [joinError, setJoinError] = useState('')
@@ -33,7 +35,7 @@ function StudentDashboard() {
     if (token) {
       setAuthToken(token)
       fetchStudentStats()
-      fetchActiveRooms()
+      Promise.resolve(fetchActiveRooms()).finally(() => setRoomsLoading(false))
     }
   }, [token])
 
@@ -163,6 +165,8 @@ function StudentDashboard() {
                 />
               ))}
             </div>
+          ) : roomsLoading ? (
+            <RoomListSkeleton isMobile={isMobile} />
           ) : (
             <EmptyState icon={Telescope} title="No active rooms right now" description="When your teacher starts a room, enter its code above. Rooms you join stay here while they are live." />
           )}

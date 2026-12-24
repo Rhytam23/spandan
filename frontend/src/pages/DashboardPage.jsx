@@ -5,6 +5,7 @@ import useAuthStore from '../stores/authStore'
 import useRoomStore from '../stores/roomStore'
 import useSocketStore from '../stores/socketStore'
 import Sidebar from '../components/Sidebar'
+import { RoomListSkeleton } from '../components/Skeleton'
 import useIsMobile from '../hooks/useIsMobile'
 import useNow from '../hooks/useNow'
 import { PageHeader, pageWash, greeting, dateLabel, LiveClock, inputStyle, primaryButton, ChoiceCard, RoomCard, Pill, EmptyState } from '../components/AppUI'
@@ -15,7 +16,7 @@ import { Ico } from '../components/icons'
 function DashboardPage() {
   const navigate = useNavigate()
   const { user, token, isAuthenticated } = useAuthStore()
-  const { rooms, currentRoom, isLoading, error, fetchRooms, createRoom, setAuthToken } = useRoomStore()
+  const { rooms, currentRoom, error, fetchRooms, createRoom, setAuthToken } = useRoomStore()
   const { isConnected } = useSocketStore()
   const isMobile = useIsMobile()
   const now = useNow()
@@ -25,6 +26,7 @@ function DashboardPage() {
   const [videoUrl, setVideoUrl] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [roomsLoading, setRoomsLoading] = useState(true) // this list's own first load (the store's flag also flips on create / join)
 
   // Video Mode needs a Chromium browser (getDisplayMedia tab-audio capture on the teacher side).
   const isChromium = /Chrome|Edg/.test(navigator.userAgent) && !/OPR|Opera/.test(navigator.userAgent)
@@ -41,7 +43,7 @@ function DashboardPage() {
   useEffect(() => {
     if (token) {
       setAuthToken(token)
-      fetchRooms()
+      Promise.resolve(fetchRooms()).finally(() => setRoomsLoading(false))
       fetchTeacherStats()
     }
     setChecked(true)
@@ -241,8 +243,8 @@ function DashboardPage() {
           <div data-tour="active-rooms">
             <SectionLabel>{`My active rooms${activeRooms.length ? ` · ${activeRooms.length}` : ''}`}</SectionLabel>
           </div>
-          {isLoading ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>Loading rooms…</div>
+          {roomsLoading ? (
+            <RoomListSkeleton isMobile={isMobile} min={270} />
           ) : activeRooms.length > 0 ? (
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(270px, 1fr))', gap: '16px' }}>
               {activeRooms.map((room) => (
