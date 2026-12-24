@@ -6,6 +6,7 @@ import useLiveQuestionTimer from '../hooks/useLiveQuestionTimer'
 import LiveTimerChip from './LiveTimerChip'
 import QuestionNavPills from './QuestionNavPills'
 import { newReviewBatchId } from '../lib/reviewBatchId'
+import useUnsavedChanges, { isSame } from '../lib/unsavedChanges'
 
 function QuestionApprovalPopup({ questions, onApprove, onReject, onSkip, onClose, onComplete }) {
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -33,10 +34,11 @@ function QuestionApprovalPopup({ questions, onApprove, onReject, onSkip, onClose
     const skipped = pendingQuestions.map((_, i) => i).filter((i) => !st[i]).map(reviewMeta)
     if (skipped.length && onSkip) onSkip(skipped)
   }
-  const handleClose = () => {
-    reportSkipped()
-    onClose()
-  }
+  // An edit counts as unsaved until its question is launched or rejected. Closing asks first.
+  const guardClose = useUnsavedChanges(pendingQuestions.some((q, i) => !status[i] && !isSame(q, (questions || [])[i])))
+  const closeRef = useRef(null)
+  closeRef.current = () => { reportSkipped(); onClose() }
+  const handleClose = () => guardClose(() => closeRef.current())
 
   // Escape: while editing it only leaves edit mode (the edit is kept); otherwise it closes, like the X.
   const escapeRef = useRef(null)

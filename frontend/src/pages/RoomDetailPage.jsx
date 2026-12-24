@@ -91,7 +91,6 @@ function RoomDetailPage() {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const settingsRef = useRef(null)
   const transcriptRef = useRef(null)
 
   // Real-time transcription state
@@ -336,20 +335,6 @@ function RoomDetailPage() {
       }
     }
   }, [isRecording, roomSettings.segmentTime, isPendingReview, bankTickCount])
-
-  // Close settings dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (settingsRef.current && !settingsRef.current.contains(event.target)) {
-        setShowSettings(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-
 
   // Check server transcription status on mount
   const checkServerTranscription = async () => {
@@ -1520,14 +1505,17 @@ function RoomDetailPage() {
         } else {
           console.error('Socket not available or not connected:', { socket: !!socket, isConnected })
         }
+        return true
       } else {
         const errorData = await response.json()
         console.error('Failed to save question:', errorData)
         showAlert('Failed to save question: ' + (errorData.error || 'Unknown error'), { title: "Couldn't save the question" })
+        return false
       }
     } catch (error) {
       console.error('Failed to create question:', error)
       showAlert('Failed to create the question. Please try again.', { title: "Couldn't create the question" })
+      return false
     }
   }
 
@@ -1698,7 +1686,7 @@ function RoomDetailPage() {
             </span>
 
             {/* Settings Dropdown */}
-            <div style={{ position: 'relative', flexShrink: 0 }} ref={settingsRef}>
+            <div style={{ position: 'relative', flexShrink: 0 }}>
               <button data-tour="settings" onClick={() => setShowSettings(true)} title="Settings" aria-label="Settings" style={consoleBtn({ bg: 'var(--nav-hover)', color: 'var(--text-primary)', border: '1px solid var(--border-color)' })}>
                 <Ico as={Settings} /><span className="lbl-full">Settings</span>
               </button>
@@ -1709,10 +1697,9 @@ function RoomDetailPage() {
                 settings={roomSettings}
                 sessionModeLocked={isRecording || isPendingReview}
                 onSave={async (newSettings) => {
-                  setRoomSettings(newSettings)
-                  // Persist settings to backend
+                  // Applied only once the server has them; on failure the modal stays open with the edits.
                   try {
-                    await fetch(`${API_URL}/rooms/${room._id}`, {
+                    const res = await fetch(`${API_URL}/rooms/${room._id}`, {
                       method: 'PUT',
                       headers: {
                         'Content-Type': 'application/json',
@@ -1720,9 +1707,13 @@ function RoomDetailPage() {
                       },
                       body: JSON.stringify({ settings: newSettings })
                     })
+                    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`)
                   } catch (err) {
                     console.error('Failed to save room settings:', err)
+                    showAlert('The room settings were not saved: ' + err.message, { title: "Couldn't save the settings" })
+                    return false
                   }
+                  setRoomSettings(newSettings)
                   setShowSettings(false)
                 }}
               />

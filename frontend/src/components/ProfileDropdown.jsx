@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import useAuthStore from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import { User, LogOut } from 'lucide-react'
+import { hasUnsavedChanges, confirmDiscard } from '../lib/unsavedChanges'
 
 export default function ProfileDropdown() {
   const { user, logout } = useAuthStore()
@@ -25,8 +26,9 @@ export default function ProfileDropdown() {
     navigate(user.role === 'teacher' ? '/teacher/profile' : '/student/profile')
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsOpen(false)
+    if (hasUnsavedChanges() && !(await confirmDiscard())) return
     logout()
     navigate('/')
   }

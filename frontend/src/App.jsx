@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom'
 import useThemeStore from './stores/themeStore'
 import useAuthStore from './stores/authStore'
 import useSocketStore from './stores/socketStore'
@@ -25,7 +25,13 @@ import TermsGate from './components/TermsGate'
 import ResearchNoticeGate from './components/ResearchNoticeGate'
 import ResearchOptOutDialog from './components/ResearchOptOutDialog'
 import AppDialog from './components/AppDialog'
+import { primaryButton } from './components/AppUI'
+import UnsavedChangesGuard from './components/UnsavedChangesGuard'
 import { isTokenExpired } from './lib/jwt.js'
+
+// A data router with one catch-all route around the <Routes> below. BrowserRouter cannot hold a navigation
+// back, which UnsavedChangesGuard needs (useBlocker).
+const router = createBrowserRouter([{ path: '*', element: <AppShell />, errorElement: <PageCrashed /> }], { basename: '/spandan' })
 
 function App() {
   const { isDark } = useThemeStore()
@@ -69,8 +75,23 @@ function App() {
     }
   }, [isDark])
 
+  return <RouterProvider router={router} />
+}
+
+// Shown if a page crashes while rendering, in place of the router's default screen (a raw stack trace).
+function PageCrashed() {
   return (
-    <BrowserRouter basename="/spandan">
+    <div role="alert" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+      <p style={{ margin: 0, fontSize: 16 }}>Something went wrong on this page.</p>
+      <button type="button" onClick={() => window.location.reload()} style={primaryButton(false)}>Reload the page</button>
+    </div>
+  )
+}
+
+// Everything inside the router: the app-wide overlays, then the page for the current URL.
+function AppShell() {
+  return (
+    <>
       {/* Mounted once for every page: the ⓘ help popup and the guided tour overlay (auto-starts per page). */}
       <HelpModal />
       <Tour />
@@ -81,6 +102,7 @@ function App() {
       {/* Research opt-out dialog, opened from the sidebar button above the profile card. */}
       <ResearchOptOutDialog />
       <AppDialog />
+      <UnsavedChangesGuard />
       <Routes>
         <Route path="/" element={<AuthPage />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
@@ -161,7 +183,7 @@ function App() {
           </ProtectedRoute>
         } />
       </Routes>
-    </BrowserRouter>
+    </>
   )
 }
 

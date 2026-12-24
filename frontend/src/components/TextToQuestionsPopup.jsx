@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { FileText, X, Check, ListChecks, Timer, Star, Target, Hash, Hourglass, Sparkles } from 'lucide-react'
 import { Ico } from './icons'
 import { showAlert } from '../lib/appDialog'
+import useUnsavedChanges from '../lib/unsavedChanges'
 
 function TextToQuestionsPopup({ isOpen, onClose, onGenerate, roomSettings, isGenerating = false, initialText = '' }) {
   // Seed from initialText so a retry after a failed generation reopens with the text intact. The
@@ -9,6 +10,9 @@ function TextToQuestionsPopup({ isOpen, onClose, onGenerate, roomSettings, isGen
   // each open, picking up whatever text the parent preserved.
   const [text, setText] = useState(initialText)
   const [mode, setMode] = useState('MIXED') // 'TF' or 'MIXED'
+
+  // Any text counts, even text restored after a failed generation: it is kept nowhere else.
+  const guardClose = useUnsavedChanges(isOpen && text.trim() !== '')
 
   if (!isOpen) return null
 
@@ -86,7 +90,7 @@ function TextToQuestionsPopup({ isOpen, onClose, onGenerate, roomSettings, isGen
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={() => guardClose(onClose)}
             style={{
               background: 'transparent',
               border: 'none',

@@ -1,4 +1,5 @@
 import useAuthStore from '../stores/authStore.js'
+import { clearUnsavedChanges } from './unsavedChanges.js'
 
 // Keep every open tab on the same account. The session lives in localStorage ('spandan-auth'), but
 // each tab reads it once on load and then keeps its own in-memory copy, so without this a tab never
@@ -41,7 +42,10 @@ export function authSyncAction(event, current) {
   return 'reload'
 }
 
-export function installAuthTabSync({ reload = () => window.location.reload() } = {}) {
+// Unsaved edits must not hold this reload up: the tab would stay on the old account.
+const reloadNow = () => { clearUnsavedChanges(); window.location.reload() }
+
+export function installAuthTabSync({ reload = reloadNow } = {}) {
   if (installed || typeof window === 'undefined') return
   installed = true
   window.addEventListener('storage', (event) => {

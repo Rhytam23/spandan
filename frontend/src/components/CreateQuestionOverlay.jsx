@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react'
 import { PenLine, Timer, X, Check, Rocket } from 'lucide-react'
 import { Ico } from './icons'
 import { showAlert } from '../lib/appDialog'
+import useUnsavedChanges from '../lib/unsavedChanges'
 import RingClassButton from './RingClassButton'
 
+// onLaunch(question) may return a promise; false means it was not saved, and the form stays for a retry.
 // onRing / classChimeOn: Question Bank mode only (Ring class in the header); omitted in Review mode.
 function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ', onRing = null, classChimeOn = true }) {
   const [questionType, setQuestionType] = useState(defaultType)
@@ -21,6 +23,10 @@ function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ',
   const [isLaunched, setIsLaunched] = useState(false)
   const [launchedTimeLeft, setLaunchedTimeLeft] = useState(0)
   const launchedTimerRef = useRef(null)
+
+  // Typed text is unsaved until the question is launched (True / False option texts are fixed, not typed).
+  const guardClose = useUnsavedChanges(isOpen && !isLaunched &&
+    (question.trim() !== '' || (questionType !== 'TF' && options.some(o => o.text.trim() !== ''))))
 
   if (!isOpen) return null
 
@@ -103,7 +109,7 @@ function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ',
     }
 
     // First, emit the question to students via onLaunch
-    onLaunch({
+    const launch = onLaunch({
       type: questionType,
       question: question.trim(),
       options: questionType === 'TF' 
@@ -131,6 +137,15 @@ function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ',
         return prev - 1
       })
     }, 1000)
+
+    // Not saved: back to the form with the question intact, instead of a countdown that ends by clearing it.
+    Promise.resolve(launch).then((saved) => {
+      if (saved !== false) return
+      clearInterval(launchedTimerRef.current)
+      launchedTimerRef.current = null
+      setIsLaunched(false)
+      setLaunchedTimeLeft(0)
+    })
   }
 
   const handleCloseAndReset = () => {
@@ -222,7 +237,7 @@ function CreateQuestionOverlay({ isOpen, onClose, onLaunch, defaultType = 'MCQ',
             )}
           </div>
           <button
-            onClick={isLaunched ? handleManualClose : onClose}
+            onClick={isLaunched ? handleManualClose : () => guardClose(onClose)}
             style={{
               background: 'transparent',
               border: 'none',

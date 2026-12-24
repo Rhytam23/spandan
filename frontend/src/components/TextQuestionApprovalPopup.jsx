@@ -7,6 +7,7 @@ import LiveTimerChip from './LiveTimerChip'
 import QuestionNavPills from './QuestionNavPills'
 import { newReviewBatchId } from '../lib/reviewBatchId'
 import RingClassButton from './RingClassButton'
+import useUnsavedChanges, { isSame } from '../lib/unsavedChanges'
 
 function TextQuestionApprovalPopup({
   questions,
@@ -62,11 +63,12 @@ function TextQuestionApprovalPopup({
   }
 
   // Close without deciding the rest: undecided questions are reported once as skipped (as the
-  // segment pop-up's X does), and a question already live keeps running for the students.
-  const handleClose = () => {
-    reportSkipped()
-    onClose()
-  }
+  // segment pop-up's X does), and a question already live keeps running for the students. An edit counts
+  // as unsaved until its question is launched or rejected; closing then asks first.
+  const guardClose = useUnsavedChanges(pendingQuestions.some((q, i) => !status[i] && !isSame(q, (questions || [])[i])))
+  const closeRef = useRef(null)
+  closeRef.current = () => { reportSkipped(); onClose() }
+  const handleClose = () => guardClose(() => closeRef.current())
 
   // Escape: while editing it only leaves edit mode (the edit is kept); otherwise it closes, like the X.
   const escapeRef = useRef(null)
