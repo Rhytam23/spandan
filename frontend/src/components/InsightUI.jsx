@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { renderIcon } from './icons'
+import { scrollBehavior } from '../lib/motion'
 
 // Shared building blocks for the results page (RoomInsights / StudentInsights): stat tiles with a
 // tinted icon (same visual language as the dashboard cards), section headers with an icon chip, and
@@ -260,7 +261,7 @@ export function SectionNav({ sections, isMobile }) {
     const el = document.getElementById(id)
     if (!el) return
     setActive(id)
-    el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   }
   return (
     <nav aria-label="Results sections" className="thin-scroll" style={{

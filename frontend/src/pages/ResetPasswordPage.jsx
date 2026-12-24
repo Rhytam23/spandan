@@ -151,11 +151,10 @@ function ResetPasswordPage() {
             borderRadius: '999px',
             overflow: 'hidden'
           }}>
-            <div style={{
+            <div className="anim-countdown" style={{
               width: '100%',
               height: '100%',
-              background: 'var(--accent-gradient)',
-              animation: 'shrink 3s linear forwards'
+              background: 'var(--accent-gradient)'
             }} />
           </div>
         </div>
@@ -260,17 +259,6 @@ function ResetPasswordPage() {
           </form>
         </div>
       )}
-
-      <style>{`
-        @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes shrink {
-          from { width: 100%; }
-          to { width: 0%; }
-        }
-      `}</style>
     </div>
   )
 }

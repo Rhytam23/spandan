@@ -1547,13 +1547,12 @@ function RoomDetailPage() {
         <Sidebar user={user} />
         <div style={{ flex: 1, marginLeft: 'var(--sidebar-width, 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{
+            <div className="anim-spin" style={{
               width: '48px',
               height: '48px',
               border: '4px solid var(--border-color)',
               borderTopColor: 'var(--accent)',
               borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
               margin: '0 auto 16px'
             }} />
             <p style={{ color: 'var(--text-secondary)' }}>Loading room...</p>
@@ -1671,7 +1670,7 @@ function RoomDetailPage() {
             {/* Live poll timer (while a launched question is open) */}
             {activeQuestion && questionTimeLeft > 0 && (
               <div role="timer" aria-label={`Answer time left: ${questionTimeLeft} seconds`} style={consoleChip(questionTimeLeft <= 5 ? 'red' : 'green')}>
-                <Ico as={Timer} /> Poll · <b style={{ fontSize: 16, animation: questionTimeLeft <= 5 ? 'pulse 0.5s infinite' : 'none' }}>{formatTime(questionTimeLeft)}</b>
+                <Ico as={Timer} /> Poll · <b className={questionTimeLeft <= 5 ? 'anim-pulse' : undefined} style={{ fontSize: 16 }}>{formatTime(questionTimeLeft)}</b>
               </div>
             )}
             {activeQuestion && questionTimeLeft === 0 && (
@@ -1840,7 +1839,7 @@ function RoomDetailPage() {
                   </div>
                   {isLiveStream && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444', animation: 'blink 1s infinite' }} />
+                      <span className="anim-blink" style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444' }} />
                       <span style={{ fontSize: '12px', color: '#ef4444', fontWeight: 700, letterSpacing: '0.03em' }}>LIVE</span>
                     </div>
                   )}
@@ -1920,7 +1919,7 @@ function RoomDetailPage() {
                   ) : (
                     <>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: isTranscribing ? 'rgba(239, 68, 68, 0.1)' : 'color-mix(in srgb, var(--text-secondary) 10%, transparent)', borderRadius: '20px' }}>
-                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: isTranscribing ? '#ef4444' : 'var(--text-secondary)', animation: isTranscribing ? 'blink 1s infinite' : 'none' }} />
+                        <div className={isTranscribing ? 'anim-blink' : undefined} style={{ width: '8px', height: '8px', borderRadius: '50%', background: isTranscribing ? '#ef4444' : 'var(--text-secondary)' }} />
                         <span style={{ fontSize: '12px', color: isTranscribing ? '#ef4444' : 'var(--text-secondary)', fontWeight: '600' }}>
                           {isTranscribing ? 'LIVE · meeting audio' : (isPendingReview ? 'Paused for review' : 'Paused')}
                         </span>
@@ -2046,7 +2045,7 @@ function RoomDetailPage() {
                   background: 'rgba(239, 68, 68, 0.1)',
                   borderRadius: '20px'
                 }}>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444', animation: 'blink 1s infinite' }} />
+                  <div className="anim-blink" style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444' }} />
                   <span style={{ fontSize: '12px', color: '#ef4444', fontWeight: '500' }}>LIVE</span>
                 </div>
               )}
@@ -2460,10 +2459,9 @@ function RoomDetailPage() {
             boxShadow: '0 25px 80px rgba(0,0,0,0.4)',
             border: '1px solid var(--border-color)'
           }}>
-            <div style={{
+            <div className="anim-spin" style={{
               fontSize: '48px',
               marginBottom: '16px',
-              animation: 'spin 1s linear infinite',
               display: 'inline-flex', color: 'var(--accent)'
             }}><LoaderCircle size={48} aria-hidden="true" /></div>
             <h3 style={{
@@ -2495,21 +2493,6 @@ function RoomDetailPage() {
           classChimeOn={classChimeOn}
         />
       )}
-
-      <style>{`
-        @keyframes blink {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.3; }
-        }
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        @keyframes pulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.1); }
-        }
-      `}</style>
     </div>
   )
 }

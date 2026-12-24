@@ -5,6 +5,7 @@ import useAuthStore from '../stores/authStore'
 import { TOURS, tourSteps, tourForPath } from '../content/tours'
 import { RESEARCH_NOTICE_ID } from '../content/research.js'
 import useResearchOptOutStore from '../stores/researchOptOutStore'
+import { scrollBehavior } from '../lib/motion'
 
 const PAD = 8
 const CARD_W = 340
@@ -74,7 +75,7 @@ export default function Tour() {
         else stop('finished')
         return
       }
-      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch (e) { /* jsdom */ }
+      try { el.scrollIntoView({ block: 'center', behavior: scrollBehavior() }) } catch (e) { /* jsdom */ }
       measure()
       // Smooth scrolling and late layout shifts (data still loading) move the target after the first
       // measurement, which left the highlight beside it; re-measure briefly until it settles.

@@ -24,13 +24,12 @@ function ProtectedRoute({ children, allowedRoles }) {
         minHeight: '100vh',
         background: 'var(--bg-primary)'
       }}>
-        <div style={{
+        <div className="anim-spin" style={{
           width: '40px',
           height: '40px',
           border: '3px solid var(--border-color)',
           borderTopColor: 'var(--accent)',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
+          borderRadius: '50%'
         }} />
       </div>
     )

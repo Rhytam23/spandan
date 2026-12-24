@@ -389,13 +389,12 @@ function StudentRoomPage() {
         <Sidebar user={user} />
         <div style={{ flex: 1, marginLeft: 'var(--sidebar-width, 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{
+            <div className="anim-spin" style={{
               width: '48px',
               height: '48px',
               border: '4px solid var(--border-color)',
               borderTopColor: 'var(--accent)',
               borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
               margin: '0 auto 16px'
             }} />
             <p style={{ color: 'var(--text-secondary)' }}>Joining room...</p>
@@ -454,13 +453,12 @@ function StudentRoomPage() {
         <Sidebar user={user} />
         <div style={{ flex: 1, marginLeft: 'var(--sidebar-width, 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{
+            <div className="anim-spin" style={{
               width: '48px',
               height: '48px',
               border: '4px solid var(--border-color)',
               borderTopColor: 'var(--accent)',
               borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
               margin: '0 auto 16px'
             }} />
             <p style={{ color: 'var(--text-secondary)' }}>Room ended — loading your results...</p>
@@ -581,7 +579,7 @@ function StudentRoomPage() {
             }}>
               {isLiveStream && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444', animation: 'blink 1s infinite' }} />
+                  <span className="anim-blink" style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444' }} />
                   <span style={{ fontSize: '12px', color: '#ef4444', fontWeight: 700, letterSpacing: '0.03em' }}>LIVE</span>
                 </div>
               )}
