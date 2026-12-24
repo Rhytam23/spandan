@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { getAIProviders } from '../services/questionService'
 import { Settings, X } from 'lucide-react'
 import { Ico } from './icons'
+import useUnsavedChanges, { isSame } from '../lib/unsavedChanges'
 
 const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard']
 // Segment Time is a free whole-minute input, 1–15 min (was a fixed 1/2/3/5/10/15/20/30 button list).
@@ -22,16 +23,22 @@ export const SESSION_MODES = [
 // Sum of the question type percentages; Save is allowed only when it is exactly 100.
 export const typeMixTotal = (mix) => ['MCQ', 'TF', 'MSQ'].reduce((sum, t) => sum + (Number((mix || DEFAULT_TYPE_MIX)[t]) || 0), 0)
 
+// onSave(settings) may return a promise; the modal closes once it settles, or stays open with the edits
+// if it resolves to false (not saved).
 // sessionModeLocked: capture is running, so the Session Mode cannot change until it stops.
 function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocked = false }) {
   const [localSettings, setLocalSettings] = useState(settings)
+  const [openedWith, setOpenedWith] = useState(settings) // the values at open time, to tell whether anything changed
+  const [saving, setSaving] = useState(false)
   const [providers, setProviders] = useState([])
   const [loadingProviders, setLoadingProviders] = useState(false)
 
   useEffect(() => {
     if (isOpen) {
       // Clamp on open so a room saved under the old list (e.g. 20 or 30 min) shows an in-range value.
-      setLocalSettings({ ...settings, segmentTime: clampSegmentTime(settings?.segmentTime) })
+      const initial = { ...settings, segmentTime: clampSegmentTime(settings?.segmentTime) }
+      setLocalSettings(initial)
+      setOpenedWith(initial)
       loadProviders()
     }
   }, [isOpen, settings])
@@ -52,19 +59,27 @@ function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocke
   const mixTotal = typeMixTotal(localSettings?.questionTypeMix)
   const mixValid = mixTotal === 100
 
-  const handleSave = () => {
-    if (!mixValid) return
-    onSave(localSettings)
+  const handleSave = async () => {
+    if (!mixValid || saving) return
+    setSaving(true)
+    try {
+      if (await onSave(localSettings) === false) return
+    } finally {
+      setSaving(false)
+    }
     onClose()
   }
 
-  // Escape closes without saving, like the X.
+  // X, Escape and a click outside close without saving, and ask first if something was changed.
+  const guardClose = useUnsavedChanges(isOpen && !isSame(localSettings, openedWith))
+  const requestClose = () => guardClose(onClose)
+
   useEffect(() => {
     if (!isOpen) return
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e) => { if (e.key === 'Escape') requestClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, guardClose])
 
   if (!isOpen) return null
 
@@ -86,7 +101,7 @@ function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocke
         justifyContent: 'center',
         zIndex: 1000
       }}
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div 
         style={{
@@ -116,7 +131,7 @@ function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocke
             <Ico as={Settings} style={{ color: 'var(--accent)' }} /> Room Settings
           </h2>
           <button
-            onClick={onClose}
+            onClick={requestClose}
             style={{
               background: 'transparent',
               border: 'none',
@@ -640,7 +655,7 @@ function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocke
         <div style={{ flexShrink: 0, padding: '14px 24px 20px', borderTop: '1px solid var(--border-color)' }}>
         <button
           onClick={handleSave}
-          disabled={!mixValid}
+          disabled={!mixValid || saving}
           title={mixValid ? undefined : 'Question type distribution must add up to 100%'}
           style={{
             width: '100%',
@@ -655,7 +670,7 @@ function RoomSettingsModal({ isOpen, onClose, settings, onSave, sessionModeLocke
             opacity: mixValid ? 1 : 0.5
           }}
         >
-          Save Settings
+          {saving ? 'Saving…' : 'Save Settings'}
         </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import QuestionEditor from './QuestionEditor'
 import { Library, Check, Pencil, X, RefreshCw, ChevronDown, ChevronRight, Timer } from 'lucide-react'
 import { Ico } from './icons'
 import RingClassButton from './RingClassButton'
+import useUnsavedChanges, { isSame } from '../lib/unsavedChanges'
 import useLiveQuestionTimer from '../hooks/useLiveQuestionTimer'
 
 // Question Bank popup (Session Mode "Question Bank"). Lists EVERY question of the room, grouped by segment,
@@ -43,14 +44,20 @@ function SegmentStatus({ seg, onRetry, readOnly }) {
 function QuestionBankPopup({ segments = [], loading = false, readOnly = false, onClose, onLaunch, onReject, onRetry, onRing, classChimeOn = true, defaults = {} }) {
   const [edits, setEdits] = useState({}) // draftId -> edited question (only drafts the teacher edited)
   const [editingId, setEditingId] = useState(null)
+  const [decided, setDecided] = useState(() => new Set()) // launched / rejected here, before the bank reloads
   const [busy, setBusy] = useState(() => new Set()) // draftIds being launched / rejected
   const [openTranscripts, setOpenTranscripts] = useState(() => new Set())
   const [notice, setNotice] = useState('')
   const timer = useLiveQuestionTimer(() => {})
 
+  // Edits live only in this popup, so closing it loses those of questions still waiting: ask first.
+  const guardClose = useUnsavedChanges(segments.some(s => s.questions.some(q =>
+    q.status === 'new' && !decided.has(String(q._id)) && edits[q._id] && !isSame(edits[q._id], q))))
+  const requestClose = () => guardClose(onClose)
+
   // Escape: leaves edit mode first, otherwise closes, like the X.
   const escapeRef = useRef(null)
-  escapeRef.current = () => { if (editingId) setEditingId(null); else onClose() }
+  escapeRef.current = () => { if (editingId) setEditingId(null); else requestClose() }
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') escapeRef.current?.() }
     window.addEventListener('keydown', onKey)
@@ -83,6 +90,7 @@ function QuestionBankPopup({ segments = [], loading = false, readOnly = false, o
     setBusyFor([id], false)
     setEditingId(null)
     if (!res?.ok) setNotice(res?.error || 'Launch failed')
+    else setDecided(prev => new Set(prev).add(id))
   }
 
   const reject = async (q) => {
@@ -91,6 +99,7 @@ function QuestionBankPopup({ segments = [], loading = false, readOnly = false, o
     const res = await onReject(q)
     setBusyFor([id], false)
     if (!res?.ok) setNotice(res?.error || 'Could not reject the question')
+    else setDecided(prev => new Set(prev).add(id))
   }
 
   const toggleTranscript = (seg) => setOpenTranscripts(prev => {
@@ -130,7 +139,7 @@ function QuestionBankPopup({ segments = [], loading = false, readOnly = false, o
               </span>
             )}
             {!readOnly && <RingClassButton onRing={onRing} classChimeOn={classChimeOn} onError={setNotice} />}
-            <button type="button" onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex' }}>
+            <button type="button" onClick={requestClose} aria-label="Close" style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex' }}>
               <Ico as={X} />
             </button>
           </div>
