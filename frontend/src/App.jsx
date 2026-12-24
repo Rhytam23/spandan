@@ -26,6 +26,7 @@ import ResearchNoticeGate from './components/ResearchNoticeGate'
 import ResearchOptOutDialog from './components/ResearchOptOutDialog'
 import AppDialog from './components/AppDialog'
 import { primaryButton } from './components/AppUI'
+import Toaster from './components/Toaster'
 import UnsavedChangesGuard from './components/UnsavedChangesGuard'
 import { isTokenExpired } from './lib/jwt.js'
 
@@ -102,6 +103,7 @@ function AppShell() {
       {/* Research opt-out dialog, opened from the sidebar button above the profile card. */}
       <ResearchOptOutDialog />
       <AppDialog />
+      <Toaster />
       <UnsavedChangesGuard />
       <Routes>
         <Route path="/" element={<AuthPage />} />

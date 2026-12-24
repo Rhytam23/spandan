@@ -5,6 +5,7 @@ import ThemeToggle from './ThemeToggle'
 import ProfileDropdown from './ProfileDropdown'
 import { Check, Copy, School } from 'lucide-react'
 import { renderIcon } from './icons'
+import { copyWithToast } from '../lib/toast'
 
 // Page-level building blocks shared by every page (dashboards, lists, forms), in the same visual
 // language as the results page (components/InsightUI.jsx): the blue header gradient, soft cards,
@@ -131,9 +132,11 @@ export function ChoiceCard({ icon, title, description, active, onClick, tint = '
 // Room code chip with a copy button.
 export function CodeChip({ code }) {
   const [copied, setCopied] = useState(false)
-  const copy = (e) => {
+  const copy = async (e) => {
     e.stopPropagation()
-    try { navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1400) } catch (err) { /* ignore */ }
+    if (!(await copyWithToast(code, 'Room code copied'))) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1400)
   }
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 6px 4px 10px', borderRadius: 10, background: tintBg('var(--accent)', 9), border: `1px solid ${tintBg('var(--accent)', 22)}` }}>

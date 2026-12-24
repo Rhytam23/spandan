@@ -29,6 +29,7 @@ import TranscriptionEngineNote from '../components/TranscriptionEngineNote'
 import { requestQuestionGeneration, fetchAllRoomQuestions, logQuestionReviews } from '../services/questionService'
 import { startMeetingCapture } from '../lib/meetingAudio'
 import { showAlert } from '../lib/appDialog'
+import { showToast, copyWithToast } from '../lib/toast'
 import { API_URL } from '../config.js'
 import { ArrowLeft, Check, Clapperboard, Library, Copy, FileText, Headphones, Hourglass, LoaderCircle, Mic as MicIcon, MicOff, MonitorSpeaker, Pause, PenLine, Play, Power, RefreshCw, Settings, Square, Timer, Trophy, Users, X } from 'lucide-react'
 import { Ico } from '../components/icons'
@@ -694,8 +695,8 @@ function RoomDetailPage() {
     }
   }
 
-  const copyRoomCode = () => {
-    navigator.clipboard.writeText(room.code)
+  const copyRoomCode = async () => {
+    if (!(await copyWithToast(room.code, 'Room code copied'))) return
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -1309,6 +1310,13 @@ function RoomDetailPage() {
     logQuestionReviews(room?._id, entries)
   }
 
+  // Confirms a launch in one toast (saving and launching are one click). The poll reaches students through
+  // the socket, so while it is down the question is stored but nobody has received it: say so.
+  const toastLaunch = (done) => {
+    if (socket && isConnected) showToast(`${done}. Poll launched.`)
+    else showToast(`${done}, but not sent to students: you are not connected.`, { tone: 'warning' })
+  }
+
   const handleApproveQuestion = async (question, meta) => {
     try {
       const response = await fetch(`${API_URL}/questions`, {
@@ -1342,6 +1350,7 @@ function RoomDetailPage() {
             question: data.question
           })
         }
+        toastLaunch('Question approved')
       }
     } catch (error) {
       console.error('Failed to save question:', error)
@@ -1373,6 +1382,7 @@ function RoomDetailPage() {
       if (!response.ok) { loadBank(); return { ok: false, error: data.error || 'The question could not be launched' } }
       setGeneratedQuestions(prev => [data.question, ...prev])
       if (socket && isConnected) socket.emit('new_question', { roomCode: room.code, question: data.question })
+      toastLaunch('Question approved')
       loadBank()
       return { ok: true }
     } catch (error) {
@@ -1454,6 +1464,7 @@ function RoomDetailPage() {
             question: data.question
           })
         }
+        toastLaunch('Question approved')
       }
     } catch (error) {
       console.error('Failed to save text question:', error)
@@ -1505,6 +1516,7 @@ function RoomDetailPage() {
         } else {
           console.error('Socket not available or not connected:', { socket: !!socket, isConnected })
         }
+        toastLaunch('Question saved')
         return true
       } else {
         const errorData = await response.json()
@@ -1715,6 +1727,7 @@ function RoomDetailPage() {
                   }
                   setRoomSettings(newSettings)
                   setShowSettings(false)
+                  showToast('Room settings saved')
                 }}
               />
             </div>
